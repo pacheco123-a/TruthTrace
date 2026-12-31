@@ -1,0 +1,3 @@
+{"id":"j008","pair_id":null,"states":[0,0,0,0,0],"first":0,"type":"无失真","evidence":""}
+{"id":"j009","pair_id":null,"states":[0,0,1,1,1],"first":3,"type":"语气强化","evidence":"计划周四开放"}
+{"id":"j010","pair_id":null,"states":[0,0,0,1,1],"first":4,"type":null,"evidence":null}

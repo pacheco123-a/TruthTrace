@@ -1,0 +1,5 @@
+{"id":"j007","prediction":{"first":2,"type":"语气强化","evidence":"拟于下周恢复运营"},"error":null}
+{"id":"j006","prediction":{"first":0,"type":"无失真","evidence":""},"error":null}
+{"id":"j005","prediction":null,"error":"invalid_json"}
+{"id":"lib_008_B","prediction":{"first":0,"type":"无失真","evidence":""},"error":null}
+{"id":"lib_008_A","prediction":{"first":2,"type":"条件丢失","evidence":"学生须提前预约"},"error":null}

@@ -1,0 +1,12 @@
+{"id":"j001","source_id":"talk_01","source":"周二的讲座限 50 人参加。","hops":["周二讲座上限是 50 人。","周二讲座能容纳 55 人。","周二讲座限 55 人参加。"],"variant":"m1","candidate":{"first":2,"type":"数值改变","evidence":"50 人"}}
+{"id":"j001","source_id":"talk_01","source":"周二的讲座限 50 人参加。","hops":["周二讲座最多有 50 个名额。","周二讲座限 60 人。","周二的讲座上限是 60 人。"],"variant":"m2","candidate":{"first":0,"type":"无失真","evidence":""}}
+{"id":"j001","source_id":"talk_01","source":"周二的讲座限 50 人参加。","hops":["周二讲座最多有 50 个名额。","周二讲座限 60 人。","周二的讲座上限是 60 人。"],"variant":"m3","candidate":{"first":2,"type":"数值改变","evidence":"50 人"}}
+{"id":"j002","source_id":"sport_02","source":"周三的篮球赛仅限本院学生报名。","hops":["周三篮球赛仅本院学生可报名。","全校学生都可以报名周三的篮球赛。","周三的篮球赛报名面向所有院系学生。"],"variant":"controlled","candidate":null}
+{"id":"lib_008_A","source_id":"lib_008","source":"本周六，校图书馆开放 80 个研讨席位，学生须提前预约。","hops":["周六图书馆有 80 个研讨席位，学生要先预约。","周六图书馆为学生开放 80 个研讨席位。","校图书馆周六提供 80 个研讨席位，学生需提前预约。"],"variant":"controlled","candidate":null}
+{"id":"lib_008_B","source_id":"lib_008","source":"本周六，校图书馆开放 80 个研讨席位，学生须提前预约。","hops":["周六图书馆有 80 个研讨席位，学生要先预约。","学生提前预约后，周六可使用图书馆的 80 个研讨席位。","校图书馆周六提供 80 个研讨席位，学生需提前预约。"],"variant":"controlled","candidate":null}
+{"id":"j005","source_id":"class_05","source":"课程设有 12 个旁听名额。","hops":["这门课能旁听的有 12 人。","课程有 12 个旁听名额。","课程有 20 个旁听名额。"],"variant":"controlled","candidate":null}
+{"id":"j006","source_id":"gym_06","source":"泳池仅限教职工使用。","hops":["全校师生都能用泳池。","学生和老师都可以去泳池。","泳池对全体师生开放。"],"variant":"controlled","candidate":null}
+{"id":"j007","source_id":"bus_07","source":"校车拟于下周恢复运营。","hops":["校车计划下周复运。","校车下周确定恢复运营。","下周校车一定复运。"],"variant":"controlled","candidate":null}
+{"id":"j008","source_id":"music_08","source":"音乐会设 30 个座位。","hops":["音乐会有 30 个座位。","音乐会座位共 30 个。","音乐会有 30 个座位。","音乐会有 30 席。","音乐会共有 30 席。"],"variant":"natural","candidate":null}
+{"id":"j009","source_id":"lab_09","source":"实验室计划周四开放。","hops":["实验室打算周四开放。","实验室准备在周四开放。","实验室确定周四开门。","周四实验室将正式开门。","实验室周四一定开放。"],"variant":"natural","candidate":null}
+{"id":"j010","source_id":"notice_10","source":"校史馆本周日开放。","hops":["这周日校史馆会开门。","本周日校史馆开放。","校史馆于本周日开放。","本周日校史馆闭馆。","本周日校史馆不开门。"],"variant":"natural","candidate":null}

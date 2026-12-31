@@ -1,0 +1,5 @@
+{"id":"lib_008_A","pair_id":"pc01","states":[0,1,0],"first":2,"type":"条件丢失","evidence":"学生须提前预约"}
+{"id":"lib_008_B","pair_id":"pc01","states":[0,0,0],"first":0,"type":"无失真","evidence":""}
+{"id":"j005","pair_id":null,"states":[0,0,1],"first":3,"type":"数值改变","evidence":"12 个旁听名额"}
+{"id":"j006","pair_id":null,"states":[1,1,1],"first":1,"type":"范围扩大","evidence":"仅限教职工"}
+{"id":"j007","pair_id":null,"states":[0,1,1],"first":2,"type":"语气强化","evidence":"拟于下周恢复运营"}

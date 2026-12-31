@@ -1,0 +1,10 @@
+{"id":"j001","source_id":"talk_01","split":"train","mode":"paired","facts":["周二的讲座限 50 人参加。"],"n_hops":3,"plan":{"first":2,"type":"数值改变","recover_at":null},"pair_id":null}
+{"id":"j002","source_id":"sport_02","split":"dev","mode":"controlled","facts":["周三的篮球赛仅限本院学生报名。"],"n_hops":3,"plan":{"first":2,"type":"范围扩大","recover_at":null},"pair_id":null}
+{"id":"lib_008_A","source_id":"lib_008","split":"test_controlled","mode":"controlled","facts":["本周六，校图书馆开放 80 个研讨席位，学生须提前预约。"],"n_hops":3,"plan":{"first":2,"type":"条件丢失","recover_at":3},"pair_id":"pc01"}
+{"id":"lib_008_B","source_id":"lib_008","split":"test_controlled","mode":"controlled","facts":["本周六，校图书馆开放 80 个研讨席位，学生须提前预约。"],"n_hops":3,"plan":{"first":0,"type":"无失真","recover_at":null},"pair_id":"pc01"}
+{"id":"j005","source_id":"class_05","split":"test_controlled","mode":"controlled","facts":["课程设有 12 个旁听名额。"],"n_hops":3,"plan":{"first":3,"type":"数值改变","recover_at":null},"pair_id":null}
+{"id":"j006","source_id":"gym_06","split":"test_controlled","mode":"controlled","facts":["泳池仅限教职工使用。"],"n_hops":3,"plan":{"first":1,"type":"范围扩大","recover_at":null},"pair_id":null}
+{"id":"j007","source_id":"bus_07","split":"test_controlled","mode":"controlled","facts":["校车拟于下周恢复运营。"],"n_hops":3,"plan":{"first":2,"type":"语气强化","recover_at":null},"pair_id":null}
+{"id":"j008","source_id":"music_08","split":"test_natural","mode":"natural","facts":["音乐会设 30 个座位。"],"n_hops":5,"plan":null,"pair_id":null}
+{"id":"j009","source_id":"lab_09","split":"test_natural","mode":"natural","facts":["实验室计划周四开放。"],"n_hops":5,"plan":null,"pair_id":null}
+{"id":"j010","source_id":"notice_10","split":"test_natural","mode":"natural","facts":["校史馆本周日开放。"],"n_hops":5,"plan":null,"pair_id":null}

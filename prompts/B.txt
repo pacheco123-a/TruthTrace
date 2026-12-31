@@ -1,0 +1,16 @@
+我是 TruthTrace 组员 B，负责数据与标注。请先读《TruthTrace_统一开发规范_v1.0.md》，先制定分组和任务，再整理上游的生成结果。
+
+一、核对上下文
+请列出读过和缺少的文件，复述我的输入、输出、函数签名、数据交接人与最小验收方式。若无法读取压缩包，请明确告诉我还需要以下哪些文件。
+公共文件包括 truthtrace/contract.py、verify.py、scoring.py、check.py 和 tests/test_contract.py。
+我的入口是 truthtrace/dataset/api.py。需要的演示样例包括 examples/jobs.jsonl，examples/raw/，examples/private/，examples/processed/，examples/blind/。所有样例仅供联调。
+
+二、第一项开发任务
+读取 examples/jobs.jsonl、raw/chains.jsonl、private/decisions.jsonl。在一个全新临时目录仅放输入，调用 prepare，逐个按 id 与 examples 的 processed、blind、private 金标准文件核对。再运行 verify_release。
+同一 source_id 不跨集合。M2 的语义错标是有意保留的实验初稿，不能悄悄改成 M3。正式盲测先双人独立标注，答案单独保管。
+
+三、修改边界
+在原有工程里只修改 truthtrace/dataset/ 和 tests/test_b_dataset.py，依赖放在本模块 requirements.txt。保持公共接口、文件位置、五个标签和计分方式。发现冲突时提出最小修改和影响清单，由 A 统一处理。不要修改其他人的模块，不要重新生成整个工程。
+
+四、交接前
+从根目录运行 python -m truthtrace.check demo 和 python -m unittest discover -s tests -v。补充我的模块测试。每次回复附上改动文件、运行命令、真实结果、未验证项与下游调用示例。未运行的步骤不能称作已通过，禁止把演示分数写成真实实验结果。

@@ -1,0 +1,16 @@
+我是 TruthTrace 组员 D，负责评估与可运行系统。请先读《TruthTrace_统一开发规范_v1.0.md》，先做离线评分和模拟预测，再接 C 的模型与 Gradio。
+
+一、核对上下文
+请列出读过和缺少的文件，复述我的输入、输出、函数签名、数据交接人与最小验收方式。若无法读取压缩包，请明确告诉我还需要以下哪些文件。
+公共文件包括 truthtrace/contract.py、verify.py、scoring.py、check.py 和 tests/test_contract.py。
+我的入口是 truthtrace/analysis/api.py。需要的演示样例包括 examples/blind/，examples/predictions/，examples/private/ 中两份虚构 gold 文件。所有样例仅供联调。
+
+二、第一项开发任务
+保留现有 predict_file 和 evaluate 接口。先用 examples 验证行序打乱、错误预测、首错恢复和未定类型。复用 scoring.py，做自然传播曲线、两套测试指标、案例界面和复跑说明。
+演示按钮和真实推理清晰区分。调用模型只传 source 与 hops。真实盲测先锁定预测再读取 gold。仅用 first 定位首错，不能据此推断所有轮的状态。
+
+三、修改边界
+在原有工程里只修改 truthtrace/analysis/ 和 tests/test_d_analysis.py，依赖放在本模块 requirements.txt。保持公共接口、文件位置、五个标签和计分方式。发现冲突时提出最小修改和影响清单，由 A 统一处理。不要修改其他人的模块，不要重新生成整个工程。
+
+四、交接前
+从根目录运行 python -m truthtrace.check demo 和 python -m unittest discover -s tests -v。补充我的模块测试。每次回复附上改动文件、运行命令、真实结果、未验证项与下游调用示例。未运行的步骤不能称作已通过，禁止把演示分数写成真实实验结果。

@@ -1,0 +1,16 @@
+我是 TruthTrace 组员 C，负责训练与推理。请先读《TruthTrace_统一开发规范_v1.0.md》，先给 A 和 D 一个可调用的 M0，再实现三个配对实验组的微调。
+
+一、核对上下文
+请列出读过和缺少的文件，复述我的输入、输出、函数签名、数据交接人与最小验收方式。若无法读取压缩包，请明确告诉我还需要以下哪些文件。
+公共文件包括 truthtrace/contract.py、verify.py、scoring.py、check.py 和 tests/test_contract.py。
+我的入口是 truthtrace/model/api.py。需要的演示样例包括 examples/processed/，examples/manifest.json。所有样例仅供联调。
+
+二、第一项开发任务
+读取 examples/processed/ 与 examples/manifest.json。先做一条样本的输入、目标与 loss mask 检查。沿用公共 build_prompt，保证答案、ID 和模式不进入输入。在拿到算力及基座后，测试保存、关闭进程、重载、预测。
+load_predictor 返回一个函数。它只收 source 和 hops 两个参数，返回新生成的原始 JSON 文本，不能返回字典或吞掉错误。不要要求获取盲测答案和生成计划。
+
+三、修改边界
+在原有工程里只修改 truthtrace/model/ 和 tests/test_c_model.py，依赖放在本模块 requirements.txt。保持公共接口、文件位置、五个标签和计分方式。发现冲突时提出最小修改和影响清单，由 A 统一处理。不要修改其他人的模块，不要重新生成整个工程。
+
+四、交接前
+从根目录运行 python -m truthtrace.check demo 和 python -m unittest discover -s tests -v。补充我的模块测试。每次回复附上改动文件、运行命令、真实结果、未验证项与下游调用示例。未运行的步骤不能称作已通过，禁止把演示分数写成真实实验结果。
