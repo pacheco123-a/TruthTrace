@@ -1,0 +1,2 @@
+# Optional tokenizer check only
+transformers==4.57.6
