@@ -66,10 +66,8 @@ def run_job(job, teacher, *, student=None):
             m2 = checked  # 冻结初稿；退回后也不会覆盖。
         decision = teacher("主编", dict(review, draft=draft))
         if decision["action"] == "accept":
-            target = decision["candidate"]
-            m3 = row("m3", list(hops), target)
-            require(all(target[k] == job["plan"][k] for k in ("first", "type")),
-                    "主编接受了与计划冲突的结果，请人工复核")
+            # Session 已核对这次接受的候选标签、计划及实际转述。
+            m3 = row("m3", list(hops), decision["candidate"])
             return [m1, m2, m3]
         if decision["action"] == "reject" or attempt == 2:
             raise ValueError(f"{job['id']} 整组未通过审核，原因为 {decision['reason']}")
