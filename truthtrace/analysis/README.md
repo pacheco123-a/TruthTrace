@@ -1,6 +1,8 @@
 # D 组评估与界面 · 接口 1.0
 
-第一阶段使用 `examples/` 的虚构数据（demo-v1）。[打开联调报告](demo_output/report.html) 可查两组指标、各类 F1 和支持数、传播曲线及待复核 ID。报告可离线打开。随附的 `demo_output/` 只供联调，不能填入实验报告。
+第一阶段使用 `examples/` 中的虚构数据（demo-v1）。在项目根目录运行 `python -m truthtrace.analysis demo` 后，双击 `outputs/demo/report.html` 即可离线查看评估报告。若使用了 `--out`，请打开指定目录下的 `report.html`。
+
+报告包含两组指标、各类 F1 和样本数、自然传播曲线及待复核的样本 ID。演示结果仅供联调，不能作为正式实验成绩。
 
 ## 在项目根目录复跑
 
@@ -37,7 +39,7 @@ python -m truthtrace.check curve examples
 
 ```powershell
 python -m venv .venv-d
-.\.venv-d\Scripts\python.exe -m pip install -r truthtrace/analysis/requirements.txt
+.\.venv-d\Scripts\python.exe -X utf8 -m pip install -r truthtrace/analysis/requirements.txt
 .\.venv-d\Scripts\python.exe -m truthtrace.analysis ui --demo
 ```
 
