@@ -15,4 +15,5 @@ def evaluate(blind_path: Path, gold_path: Path, pred_path: Path, *, split: str) 
 
 def launch(predictor: Predictor) -> None:
     """UI 仅接原文、多轮转述与预测器，不能读取盲测 gold。"""
-    raise NotImplementedError("D 待实现：Gradio 界面")
+    from .ui import build_app, serve
+    serve(build_app(predictor))
