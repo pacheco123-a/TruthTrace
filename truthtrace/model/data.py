@@ -41,11 +41,23 @@ def main():
     parser.add_argument("--tokenizer", type=Path, help="可选，本地聊天分词器目录")
     parser.add_argument("--show", action="store_true", help="分别显示每个文件首条输入与目标")
     args = parser.parse_args()
+    # PowerShell 可能把 *.jsonl 原样传给 Python。先检查全部输入，再加载分词器。
+    paths = []
+    for path in args.paths:
+        if "*" in path.name or "?" in path.name:
+            matches = sorted(p for p in path.parent.glob(path.name) if p.is_file())
+            if not matches:
+                parser.error(f"没有匹配的样例文件：{path}")
+            paths.extend(matches)
+        elif path.is_file():
+            paths.append(path)
+        else:
+            parser.error(f"找不到样例文件：{path}")
     tokenizer = None
     if args.tokenizer:
         from transformers import AutoTokenizer
         tokenizer = AutoTokenizer.from_pretrained(args.tokenizer, local_files_only=True)
-    for path in args.paths:
+    for path in paths:
         rows = read_samples(path)
         for i, row in enumerate(rows):
             prompt, target = format_sample(row)

@@ -4,13 +4,15 @@
 
 ## 复现
 
-在仓库根目录运行，基础检查仅需 Python 3.11 标准库。
+从仓库根目录运行，使用 Python 3.11 或 3.12 即可。下面的命令适用于 Windows PowerShell 和 Bash。脚本会按文件名排序展开 `*.jsonl`，如果没有匹配的文件，会提示检查路径。也可以直接传入多个文件名。
 
-```bash
-python3.11 -m truthtrace.model.data truthtrace/dataset/fixtures/b_pilot_samples.jsonl examples/processed/*.jsonl --show
-python3.11 -m truthtrace.check demo
-python3.11 -m unittest discover -s tests -v
+```powershell
+python -m truthtrace.model.data truthtrace/dataset/fixtures/b_pilot_samples.jsonl "examples/processed/*.jsonl" --show
+python -m truthtrace.check demo
+python -m unittest discover -s tests -v
 ```
+
+仓库自带的样例应输出 5 行 `PASS`，分别对应 B 的 5 条校准样例、dev 和三份训练文件。后四份文件各有 1 条记录。
 
 每个文件独立检查字段、重复 ID、轮数、标签及证据。跨组可复用同一任务 ID。读取时保留 B 提供的原始目标，即使不同版本的标注相互矛盾。输入仅由公共 build_prompt(source, hops) 构造，轮次从 1 开始。
 
@@ -28,10 +30,16 @@ print(target)
 
 ## 可选的分词检查
 
-安装本目录 requirements.txt，并将 TOKENIZER_DIR 指向已有的本地聊天分词器目录。无需模型权重。
+安装本目录的 [requirements.txt](requirements.txt)，并将环境变量 `TOKENIZER_DIR` 指向已有的本地聊天分词器目录。无需模型权重。在 PowerShell 中运行
+
+```powershell
+python -m truthtrace.model.data truthtrace/dataset/fixtures/b_pilot_samples.jsonl "examples/processed/*.jsonl" --tokenizer "$env:TOKENIZER_DIR"
+```
+
+在 Bash 中运行
 
 ```bash
-python -m truthtrace.model.data truthtrace/dataset/fixtures/b_pilot_samples.jsonl examples/processed/*.jsonl --tokenizer "$TOKENIZER_DIR"
+python -m truthtrace.model.data truthtrace/dataset/fixtures/b_pilot_samples.jsonl "examples/processed/*.jsonl" --tokenizer "$TOKENIZER_DIR"
 ```
 
 encode_sample(row, tokenizer, max_length=...) 将聊天提示及助手起始标记的 labels 置为 -100，保留完整注意力，仅监督目标 JSON。超长直接报错。检查时从监督区间解码并与目标逐字比对。

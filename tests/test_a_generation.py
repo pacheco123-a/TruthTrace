@@ -169,6 +169,76 @@ class ReviewTests(unittest.TestCase):
                            "usage": {"prompt_tokens": 100, "completion_tokens": 20}}).encode()
 
     @patch(HTTP)
+    def test_false_chief_accept_is_logged_without_export_or_retry(self, connection):
+        base = replay(PAIR)
+        replies = [base(role, {}) for role in ["记者", "普通生成", "流量编辑", "事实核查员", "主编"]]
+        replies[2] = {"hops": ["讲座有50个名额。", "周二最多来５０人。", "讲座上限为50人。"]}
+        response = connection.return_value.getresponse.return_value
+        response.status = 200
+        response.read.side_effect = [self.response(r) for r in replies]
+        with TemporaryDirectory() as tmp, chdir(tmp), redirect_stdout(io.StringIO()), \
+                patch.dict(os.environ, DEEPSEEK_API_KEY="dummy-for-test"):
+            with self.assertRaisesRegex(ContractError, "M3.*人工复核"):
+                cli.run("paired")
+            events = read_rows(next(Path("logs").glob("*/events.jsonl")))
+            self.assertFalse(Path("outputs").exists())
+        self.assertEqual(connection.return_value.request.call_count, 5)
+        self.assertEqual(events[-1]["status"], "failed")
+        chief = events[-2]
+        self.assertEqual(chief["result"], replies[-1])
+        self.assertEqual(chief["m3_check"]["counts"], [50, 50, 50, 50])
+        self.assertEqual(chief["m3_check"]["numeric_first"], 0)
+        self.assertEqual(chief["error_kind"], "consistency")
+        self.assertFalse(chief["will_retry"])
+
+    def test_m3_checks_first_round_and_recovery(self):
+        job = dict(PAIR, plan=dict(PAIR["plan"], recover_at=3))
+        base = replay(PAIR)
+
+        def teacher(role, data):
+            if role == "流量编辑":
+                return {"hops": hops}
+            return base(role, data)
+
+        for hops in (["60人", "60人", "50人"], ["50人", "60人", "60人"],
+                     ["五十人", "限50人报名", "五十人"],
+                     ["五十人", base("记者", {})["source"], "五十人"]):
+            with self.subTest(hops=hops), self.assertRaisesRegex(ContractError, "M3"):
+                run_job(job, teacher)
+        hops = ["50人", "60人", "50人"]
+        self.assertEqual(run_job(job, teacher)[2]["hops"], hops)
+
+    def test_m3_rejects_wrong_plan_and_false_clean_label(self):
+        base = replay(PAIR)
+        normal = dict(first=0, type="无失真", evidence="")
+
+        def teacher(role, data):
+            if role == "主编":
+                return dict(action="accept", candidate=normal, reason="全程正常")
+            return base(role, data)
+
+        with self.assertRaisesRegex(ContractError, "与计划不一致"):
+            run_job(PAIR, teacher)
+        clean_job = dict(PAIR, plan=dict(first=0, type="无失真", recover_at=None))
+        with self.assertRaisesRegex(ContractError, "第2轮已出现数量变化"):
+            run_job(clean_job, teacher)
+
+    def test_m3_ambiguous_counts_request_manual_review(self):
+        base = replay(PAIR)
+
+        def teacher(role, data):
+            if role == "流量编辑":
+                return {"hops": ["限五十人。", "限六十人。", "仅限六十人。"]}
+            return base(role, data)
+
+        events = []
+        with redirect_stdout(io.StringIO()):
+            rows = run_job(PAIR, cli.trace(teacher, PAIR, events, False))
+        self.assertEqual(events[-1]["m3_check"]["status"], "manual_review")
+        self.assertEqual(rows[1]["candidate"]["first"], 0)
+        self.assertEqual(rows[2]["candidate"]["first"], 2)
+
+    @patch(HTTP)
     def test_chief_format_retry_and_m1_warning_survive_export(self, connection):
         # 复现 j001。首错错标是 M1 的实验结果，主编的错误则违反传输格式。
         source = "周二讲座限50人参加。"

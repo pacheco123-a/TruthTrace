@@ -51,12 +51,14 @@ python -m truthtrace.generation paired --step
 | 看到的内容 | 如何处理 |
 |---|---|
 | `m1_check` | 记录原始候选标签、计划与正文线索的差异。`counts` 依次对应原文和各轮，`numeric_first` 为数量首次变化轮次，0 表示全程数量相同，null 表示无法可靠提取。例子中 50 → 50 → 50 → 100 若标在第 2 轮，日志会提醒实际变化在第 3 轮。原始标注仍保留。 |
+| `m3_check` | 主编返回 `accept` 后，用本次审核的正文核对首错、类型和计划中的恢复轮次。例如，四次人数均为 50，主编却判第 2 轮人数改变，会触发冲突。若个别轮次无法提取人数，仍逐轮核对能与原文比较的数量，整链的 `numeric_first` 留空。 |
+| `error_kind=consistency` | M3 出现冲突，保留主编原始回复和原因，停止整组导出，不自动重试。按任务 ID 复查 `request.hops`、`result.candidate` 和 `m3_check.warnings`。 |
 | `warning` / `manual_review` / `no_numeric_conflict` | 分别表示有可疑冲突、需要人工判断、未发现数量冲突。仅检查候选与计划、首错句与原文是否相同，以及单一阿拉伯数字人数或名额。不同语义、多个数字、中文数词等请人工判断。 |
 | `repeated_rounds` | 与原文或前轮去掉空白、标点并忽略数字差异后相同的轮次。普通生成和流量编辑共同使用更自然的措辞提示和 0.55 温度。重复只提醒，不据此替换样本。 |
 | `error_kind=format` | JSON、字段或证据出处不合规。仅 paired 的当前环节最多额外尝试 2 次，`attempt` 从 1 计数。`will_retry` 记录是否安排下一次。每次请求分别计费。 |
 | `action=rewrite` 且 `candidate=null` | 主编要求改写正文，最多退回两次，`review_round` 加一。m2 保留首份合法初稿。若仅标签或证据需要修正，主编应直接给出 accept 和正确候选。reject、预算不足或重试耗尽会停止整组。 |
 
-核查员始终只收到原文和转述。M1 检查在本地执行，不向主编或核查员提供结果。自然组仍使用原提示词和固定采样，不参与纠偏和重试。
+核查员始终只收到原文和转述。M1 和 M3 的检查均在本地执行，不向主编或核查员提供结果。M1 只提醒，M2 保留初稿。M3 的 `warning` 会阻止导出，`manual_review` 允许导出并提示人工复核。`no_numeric_conflict` 仅说明数量检查未发现冲突，仍需人工核对其他语义。自然组不参与纠偏和重试。
 
 **费用与报错**　选择 [deepseek-flash](https://api-docs.deepseek.com/zh-cn/) 的非思考模式。[官方价格表](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 在 2027 年 1 月 1 日给出的高峰未命中输入、输出分别为每百万 tokens 2 元、8 元。代码按该口径估算，账单为准。技术失败不会自动重试，之前的成功请求可能已计费。[常见错误](https://api-docs.deepseek.com/zh-cn/quick_start/error_codes/) 中，401 检查 Key，402 检查余额，429 稍后再试。只分享错误码和角色名。
 

@@ -1,10 +1,13 @@
+import io
 import json
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from truthtrace.contract import ContractError, LABELS, build_prompt, write_rows
-from truthtrace.model.data import encode_sample, format_sample, read_samples
+from truthtrace.model.data import encode_sample, format_sample, main, read_samples
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "examples/processed"
@@ -22,6 +25,23 @@ class CharacterTokenizer:
 
 
 class ModelDataTests(unittest.TestCase):
+    def test_cli_expands_literal_pattern_alongside_explicit_file(self):
+        output = io.StringIO()
+        with patch("sys.argv", ["data", str(PILOT), str(DATA / "*.jsonl")]), redirect_stdout(output):
+            main()
+        expected = [PILOT, *sorted(DATA.glob("*.jsonl"))]
+        self.assertEqual(output.getvalue().splitlines(),
+                         [f"PASS {p} {len(read_samples(p))}" for p in expected])
+
+    def test_cli_rejects_unmatched_pattern(self):
+        error = io.StringIO()
+        pattern = str(DATA / "no_such_file_*.jsonl")
+        with patch("sys.argv", ["data", str(PILOT), pattern]), redirect_stderr(error), \
+                redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as raised:
+            main()
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("no_such_file_", error.getvalue())
+
     def test_pilot(self):
         rows = read_samples(PILOT)
         self.assertCountEqual([r["target"]["type"] for r in rows], LABELS)

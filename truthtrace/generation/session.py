@@ -4,7 +4,7 @@ from json import JSONDecodeError
 from time import perf_counter
 
 from ..contract import ContractError, check_target, check_text, exact, nonempty, require
-from .audit import audit_m1, repeated_rounds
+from .audit import audit_candidate, repeated_rounds
 from .prompts import VERSION
 
 LIMITS = {"paired": 11, "probe": 1, "natural": 6, "controlled": 2}
@@ -110,11 +110,19 @@ class Session:
                 if repeated and self.verbose:
                     rounds = "、".join(map(str, repeated))
                     print(f"{role} 措辞提示 | 第 {rounds} 轮与原文或前轮句式重复")
-            if role == "普通生成":
-                audit = audit_m1(data["source"], response["hops"], response["candidate"], data["plan"])
-                event["m1_check"] = audit
+            if role == "普通生成" or (role == "主编" and response["action"] == "accept"):
+                hops = response["hops"] if role == "普通生成" else data["hops"]
+                audit = audit_candidate(data["source"], hops, response["candidate"], data["plan"],
+                                        check_partial=variant == "m3")
+                event[f"{variant}_check"] = audit
                 note = "，".join(audit["warnings"]) or (
                     "未发现数量冲突" if audit["status"] == "no_numeric_conflict" else "需人工核对语义")
+                # 在格式重试循环的异常处理之外拦截，保留主编原始回复，不追加请求。
+                if variant == "m3" and audit["warnings"]:
+                    reason = f"{self.job['id']} M3 一致性冲突，整组停止，请人工复核。{note}"
+                    event.update(error="ContractError", error_kind="consistency",
+                                 reason=reason, will_retry=False)
+                    raise ContractError(reason)
                 if self.verbose:
-                    print(f"M1 一致性检查 | {note}，保留原始候选标签")
+                    print(f"{variant.upper()} 一致性检查 | {note}，保留原始候选标签")
             return response

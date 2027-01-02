@@ -1,4 +1,4 @@
-"""只给日志提供可复查的线索。不会改写 raw、筛选样本或调用模型。"""
+"""本地一致性检查。只返回线索，不改写原文、转述或标签。"""
 import re
 from unicodedata import normalize
 
@@ -27,7 +27,7 @@ def _count(text):
     return int(match[1]) if match else None
 
 
-def audit_m1(source, hops, candidate, plan):
+def audit_candidate(source, hops, candidate, plan, *, check_partial=False):
     """计划、候选答案、正文线索分别记录，避免把计划当成真实首错。"""
     first, label = candidate["first"], candidate["type"]
     numeric_first = None
@@ -43,14 +43,21 @@ def audit_m1(source, hops, candidate, plan):
         if label == "数值改变" and first != numeric_first:
             observed = f"第{numeric_first}轮" if numeric_first else "未观察到变化"
             warnings.append(f"候选标注第{first}轮，正文人数或名额首次变化为{observed}")
-        elif numeric_first and (not first or numeric_first < first):
-            warnings.append(f"正文第{numeric_first}轮已出现数量变化，请核对首错")
-        if plan["type"] == "数值改变":
-            recovery = plan["recover_at"]
-            expected = [plan["first"] <= i and (recovery is None or i < recovery)
-                        for i in range(1, len(values))]
-            if [value != values[0] for value in values[1:]] != expected:
-                warnings.append("数量变化或恢复轮次与计划不一致")
+
+    # M1 保留全链可判才提示数量冲突的口径。M3 还核对可单独判定的轮次。
+    if numeric_first is not None or (check_partial and values[0] is not None):
+        for i, value in enumerate(values[1:], 1):
+            if value is None:
+                continue
+            changed = value != values[0]
+            if plan["type"] == "数值改变":
+                recovery = plan["recover_at"]
+                expected = plan["first"] <= i and (recovery is None or i < recovery)
+                if changed != expected:
+                    warnings.append(f"第{i}轮数量变化或恢复与计划不一致")
+            elif changed and (not first or i < first):
+                warnings.append(f"正文第{i}轮已出现数量变化，请核对首错")
+                break
 
     status = "manual_review"
     if warnings:
@@ -59,3 +66,7 @@ def audit_m1(source, hops, candidate, plan):
         status = "no_numeric_conflict"
     return {"status": status, "candidate_first": first, "candidate_type": label,
             "numeric_first": numeric_first, "counts": values, "warnings": warnings}
+
+
+# 保留已有脚本的导入名。
+audit_m1 = audit_candidate
