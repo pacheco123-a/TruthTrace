@@ -55,7 +55,7 @@ class DeepSeek:
             "model": self.model, "messages": messages(role, data),
             "response_format": {"type": "json_object"},
             "thinking": {"type": "disabled"}, "stream": False,
-            "temperature": 0.7 if role == "自然转述" else 0.2,
+            "temperature": {"普通生成": 0.55, "流量编辑": 0.55, "自然转述": 0.7}.get(role, 0.2),
             "max_tokens": 256 if role in ("记者", "自然转述") else 768,
         }
         conn = HTTPSConnection("api.deepseek.com", timeout=60)
@@ -67,11 +67,15 @@ class DeepSeek:
                 hint = {401: "检查密钥", 402: "检查 API 余额", 429: "请求过快，稍后再试"}
                 raise RuntimeError(f"DeepSeek HTTP {response.status}，{hint.get(response.status, '检查接口状态')}")
             result = json.loads(response.read())
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise RuntimeError("API 响应无法解析，未重试") from None
         except (OSError, HTTPException) as exc:
             raise RuntimeError(f"DeepSeek 连接失败（{type(exc).__name__}），未重试") from None
         finally:
             conn.close()
 
+        if not isinstance(result, dict):
+            raise RuntimeError("API 响应结构异常，未重试")
         usage = result.get("usage") or {}
         self.usage = {k: usage.get(k) for k in ("prompt_tokens", "completion_tokens")}
         inp, out = self.usage.values()
@@ -79,7 +83,13 @@ class DeepSeek:
             # 按 2027-01-01 官方 Flash 高峰未命中价估算，实际以账单为准。
             self.usage["estimate_cny"] = (2 * inp + 8 * out) / 1_000_000
         choices = result.get("choices")
-        require(choices and choices[0].get("finish_reason") == "stop", "模型输出未正常结束")
-        text = choices[0]["message"]["content"]
+        if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+            raise RuntimeError("API 响应缺少模型消息，未重试")
+        choice = choices[0]
+        if choice.get("finish_reason") == "length":
+            raise ValueError("模型输出被截断，请检查输出长度上限")
+        if choice.get("finish_reason") != "stop" or not isinstance(choice.get("message"), dict):
+            raise RuntimeError("模型输出未正常结束，未重试")
+        text = choice["message"].get("content")
         require(nonempty(text), "模型返回空内容")
         return parse(text)

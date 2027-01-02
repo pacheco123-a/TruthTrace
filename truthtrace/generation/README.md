@@ -37,12 +37,26 @@ python -m truthtrace.generation probe
 3. 原文正确后，用下面的命令从头试一条完整的讲座任务。它会重新调用记者，因此原文措辞可能和上一步不同。
 
 ```powershell
-python -m truthtrace.generation paired
+python -m truthtrace.generation paired --step
 ```
 
-正常请求 5 次，主编每退回一次会再调用编辑、核查员和主编，最多退回 2 次，总计最多 11 次。看到 **PASS | 1 个任务，3 行 raw** 后，核对三版原文相同、每版 3 轮、证据逐字来自原文。对照日志确认 m3 的判断有正文支持。通过结构校验仍需要你检查语义。
+第一行应出现 `TruthTrace | a-pilot-2 | paired`。每次回车发起一次请求，去掉 `--step` 可以连续执行。正常请求 5 次，格式重试与正文重写合计受 **11 次请求** 的总上限约束。看到 **PASS | 1 个任务，3 行 raw** 后，核对三版原文相同、每版 3 轮、证据逐字来自原文。对照日志确认 m3 的判断有正文支持。通过结构校验仍需要你检查语义。
 
 4. 预算允许时可运行 `python -m truthtrace.generation natural`。记者一次，加五轮转述，共 6 次。到这里就停，先别批量生成。
+
+### 怎么读新版日志
+
+每次试跑都建新目录。成功时复制终端的 `python -m truthtrace.check origin ...` 复查。失败时先读对应的 `logs/<本次运行名>/events.jsonl`，整组未通过审核就不会导出残缺的三版。
+
+| 看到的内容 | 如何处理 |
+|---|---|
+| `m1_check` | 记录原始候选标签、计划与正文线索的差异。`counts` 依次对应原文和各轮，`numeric_first` 为数量首次变化轮次，0 表示全程数量相同，null 表示无法可靠提取。例子中 50 → 50 → 50 → 100 若标在第 2 轮，日志会提醒实际变化在第 3 轮。原始标注仍保留。 |
+| `warning` / `manual_review` / `no_numeric_conflict` | 分别表示有可疑冲突、需要人工判断、未发现数量冲突。仅检查候选与计划、首错句与原文是否相同，以及单一阿拉伯数字人数或名额。不同语义、多个数字、中文数词等请人工判断。 |
+| `repeated_rounds` | 与原文或前轮去掉空白、标点并忽略数字差异后相同的轮次。普通生成和流量编辑共同使用更自然的措辞提示和 0.55 温度。重复只提醒，不据此替换样本。 |
+| `error_kind=format` | JSON、字段或证据出处不合规。仅 paired 的当前环节最多额外尝试 2 次，`attempt` 从 1 计数。`will_retry` 记录是否安排下一次。每次请求分别计费。 |
+| `action=rewrite` 且 `candidate=null` | 主编要求改写正文，最多退回两次，`review_round` 加一。m2 保留首份合法初稿。若仅标签或证据需要修正，主编应直接给出 accept 和正确候选。reject、预算不足或重试耗尽会停止整组。 |
+
+核查员始终只收到原文和转述。M1 检查在本地执行，不向主编或核查员提供结果。自然组仍使用原提示词和固定采样，不参与纠偏和重试。
 
 **费用与报错**　选择 [deepseek-flash](https://api-docs.deepseek.com/zh-cn/) 的非思考模式。[官方价格表](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 在 2027 年 1 月 1 日给出的高峰未命中输入、输出分别为每百万 tokens 2 元、8 元。代码按该口径估算，账单为准。技术失败不会自动重试，之前的成功请求可能已计费。[常见错误](https://api-docs.deepseek.com/zh-cn/quick_start/error_codes/) 中，401 检查 Key，402 检查余额，429 稍后再试。只分享错误码和角色名。
 
@@ -65,4 +79,4 @@ print([r["variant"] for r in rows])  # ['m1', 'm2', 'm3']
 
 **交给 B**　只发本次试跑对应的 jobs、raw 和生成记录，标明接口 v1.0、pilot、回放或真实调用、是否人工检查。样例不进正式实验。真实批量生成、断点续跑和按 pair_id 联合生成可控测试对留到后续阶段。
 
-**同步代码**　若当前文件夹没有 .git，请保留这份本地练习。另行克隆组仓库，在克隆目录切换到自己的 `feat/a-generation` 分支，先比较远程版本，再仅同步 `truthtrace/generation/` 下的 README.md、api.py、prompts.py、teachers.py、`__main__.py` 和 `tests/test_a_generation.py`。在克隆目录重跑测试。不要上传密钥、日志、输出或缓存目录。
+**同步代码**　在克隆目录的 `feat/a-generation` 分支同步 `truthtrace/generation/` 下的源码和 README.md，以及 `tests/test_a_generation.py`。别漏掉 [调用与重试](session.py) 及 [本地一致性检查](audit.py)。在克隆目录重跑测试。不要上传密钥、日志、输出或缓存目录。

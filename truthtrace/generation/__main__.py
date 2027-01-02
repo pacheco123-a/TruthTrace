@@ -3,15 +3,14 @@ import argparse
 import getpass
 import os
 import sys
-from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from time import perf_counter
 
 from ..contract import index, read_rows, write_rows
 from ..verify import verify_origin
 from .api import report, run_job
 from .prompts import VERSION
+from .session import LIMITS, Session
 from .teachers import EXAMPLES, DeepSeek, replay
 
 
@@ -24,38 +23,8 @@ def api_key():
     return getpass.getpass("粘贴 DeepSeek API Key 后回车（输入不显示，仅本次有效）> ").strip()
 
 
-def trace(teacher, job, events, step):
-    counts = Counter()
-    model = getattr(teacher, "model", "offline-replay")
-
-    def ask(role, data):
-        counts[role] += 1
-        variant = {"记者": "source", "普通生成": "m1", "自然转述": "natural",
-                   "主编": "m3"}.get(role, "m2" if counts[role] == 1 else "m3")
-        event = dict(id=job["id"], variant=variant, role=role, model=model,
-                     prompt_version=VERSION, attempt=1 if variant == "natural" else counts[role],
-                     request=data)
-        if variant == "natural":
-            event["round"] = counts[role]
-        if step:
-            print(f"\n{role} 这次能看见 {data}")
-            input("按回车看这一步的输出 > ")
-        start = perf_counter()
-        try:
-            result = teacher(role, data)
-            event["result"] = result
-        except Exception as exc:
-            event["error"] = type(exc).__name__
-            raise
-        finally:
-            event["elapsed_ms"] = round((perf_counter() - start) * 1000)
-            event.update(getattr(teacher, "usage", {"estimate_cny": 0}))
-            events.append(event)
-        if step:
-            print(f"{role} 返回 {result}")
-        return result
-
-    return ask
+def trace(teacher, job, events, step, *, mode=None):
+    return Session(teacher, job, events, step, mode=mode)
 
 
 def show(rows):
@@ -80,9 +49,10 @@ def run(mode, step=False):
            "paired": ["j001"], "natural": ["j008"]}[mode]
     jobs = [dict(examples[key], split="pilot") for key in ids]
     live = mode != "demo"
+    print(f"TruthTrace | {VERSION} | {mode}")
     client = None
     if live:
-        limit = {"probe": 1, "paired": 11, "natural": 6}[mode]
+        limit = LIMITS[mode]
         print(f"联网试跑 {DeepSeek.model}，仅发送虚构教学材料，最多 {limit} 次请求，可能计费。")
         client = DeepSeek(api_key())
     else:
@@ -93,7 +63,7 @@ def run(mode, step=False):
     events, rows = [], []
     try:
         for job in jobs:
-            ask = trace(client or replay(job), job, events, step)
+            ask = trace(client or replay(job), job, events, step, mode=mode if live else job["mode"])
             if mode == "probe":
                 source = report(job, ask)
                 print(f"API PASS | 记者原文  {source}")
@@ -105,6 +75,11 @@ def run(mode, step=False):
         write_rows(root / "jobs.jsonl", jobs)
         write_rows(root / "raw/chains.jsonl", rows)
         print(f"\nPASS | {len(jobs)} 个任务，{len(rows)} 行 raw | 仅限联调")
+        if mode == "paired":
+            retries = sum(e.get("will_retry", False) for e in events)
+            rewrites = sum(e.get("role") == "主编" and "error" not in e
+                           and e["result"]["action"] == "rewrite" for e in events)
+            print(f"格式重试 {retries} 次，正文重写 {rewrites} 次。请人工复核语义和 M1 提示。")
         print(f"结果  {root / 'raw/chains.jsonl'}")
         print(f"复查  python -m truthtrace.check origin {root}")
     except Exception as exc:
